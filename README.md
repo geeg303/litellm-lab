@@ -16,7 +16,7 @@ A self-hosted LLM gateway lab, built to learn how a company runs [LiteLLM](https
           │      │       └────────────────────▶ Langfuse :3033 (web + worker,
           │      │                                ClickHouse, Redis, MinIO)
           │      └──▶ cloud providers (OpenRouter / Anthropic, capped key)
-          └──▶ Ollama (small local CPU models: qwen3 1.7B, llama3.2 1B)
+          └──▶ Ollama (small local CPU models: qwen2.5 1.5B, llama3.2 1B)
 ```
 
 - **LiteLLM proxy** — the gateway. Config in `stack/litellm-config.yaml`; keys/teams/budgets live in Postgres.
