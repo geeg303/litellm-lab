@@ -102,3 +102,23 @@ Conventions:
 
 ## 10. Compare alternatives
 Spend an hour each reading/trying: Portkey Gateway, Bifrost, TensorZero, Envoy/Kong AI Gateway. Fill `INTERVIEW.md` with when you'd pick each over LiteLLM.
+
+## 11. Capstone: move real light workloads to local models
+**Goal:** do what a company does with a gateway. Take real, recurring jobs off the expensive frontier model and put them on a cheap local one, without the jobs getting worse. Here the jobs are your own Hermes scheduled tasks: they run on Claude Opus/Sonnet, billed to Claude extra-usage credits.
+
+Already done (the worked example): Hindsight memory extraction runs on `memory-llm` (gaming-PC Gemma 4 12B, CPU fallback `box-qwen-4b`, own key `hindsight-memory`). Read its setup in the gateway config before starting.
+
+1. **Inventory and triage.** List every scheduled job (`hermes cron list`) with its model, how often it runs, and roughly how many tokens it uses (`hermes insights`, LiteLLM/Langfuse for gateway jobs). Put each job in one bucket:
+   - **Local-friendly:** summarize or format data that a script already collected (AI digest write-up, crypto daily report, crypto alert wording, Plex weekly digest text).
+   - **Keep on Claude:** multi-step tool use, web research, judgment calls or anything that acts on your accounts (security watch, container update review, email chores, morning brief).
+   Write the reason for each choice. That table is the interview answer to "how do you decide what goes to which model?"
+2. **Pick a pattern for each local job.**
+   - **A. Script + one LLM call (preferred):** the script gathers the data, sends one `chat/completions` request to the gateway, and prints the result. It runs as a `no_agent` cron, so Claude never wakes up. This is small, testable and cheap.
+   - **B. Full Hermes agent on a local model:** the job's provider/base URL points at the gateway. Check the size first: a Hermes agent turn sends about 20–30k input tokens, but the PC is set to a 16k context, so it would be cut off. Also expect weaker tool calling from a 12B model. Only use this if A can't work.
+3. **Production hygiene on the gateway.** Create a separate alias (e.g. `light-tasks` → PC Gemma, falling back to `box-qwen-4b`) and its own key `hermes-light` that can use only those models. Keep the PC deployment's `timeout` short (about 10 s), set `think: false` and give it a notional price. Don't reuse the aliases you break on purpose in other exercises: real jobs must not depend on lab experiments.
+4. **Eval before you switch (the important part).** For each job, save 5–10 real inputs, or yesterday's script output. Run them through Claude and through `light-tasks`, then score both against a short checklist: facts correct, nothing important dropped, format right, no made-up items. Put the script in `scripts/eval_light.py` and the results in a table. Switch a job only if the local model passes.
+5. **Switch one job at a time, with a rollback.** Run the old and new versions side by side for a few days (deliver the new one to a test channel), then cut over. Keep a one-line rollback command (point the job back at Claude) in the notes.
+6. **Measure.** After a week, compare Claude usage before and after (`hermes insights`), and gateway spend per tag (`tags: ["job:<name>"]`). Also count how often the PC-off fallback answered, and how much slower it was.
+
+**Prove it:** `notes/11-offload.md` with the triage table, the eval scores, the jobs you moved, the before/after usage, and one failure you hit (with how you caught it).
+**Interview angle:** model tiering and cost control ("route by task, not by habit"), evals as the gate for any model change, shadow/canary rollout, fallback when self-hosted capacity disappears, and data locality (personal email/finance summaries never leave the house).
