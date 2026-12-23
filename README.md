@@ -40,7 +40,8 @@ Everything runs in Docker Compose (`stack/compose.yaml`). Secrets are generated 
 | 4 | Spend tracking and chargeback | done | [notes/04-spend.md](notes/04-spend.md) |
 | 5 | Observability and data handling | next | |
 | 6–10 | Guardrails, caching, clients, operations, alternatives | to do | |
-| 11 | Capstone: move light Hermes jobs to local models (triage, eval, canary, measure) | to do (Hindsight already moved as the worked example) | |
+| 11 | Agents: build a tool loop, MCP + agent registry through the gateway, break it safely | to do | |
+| 12 | Capstone: move light Hermes jobs to local models (triage, eval, canary, measure) | to do (Hindsight already moved as the worked example) | |
 
 ## Repo layout
 
