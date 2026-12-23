@@ -43,6 +43,9 @@ Everything runs in Docker Compose (`stack/compose.yaml`). Secrets are generated 
 | 11 | Agents: build a tool loop, MCP + agent registry through the gateway, break it safely | to do | |
 | 12 | Capstone: move light Hermes jobs to local models (triage, eval, canary, measure) | to do (Hindsight already moved as the worked example) | |
 
+## Lab helpers
+- `scripts/ailab-findtext.py` (installed on the lab host as `ailab-findtext`): searches the gateway DB and Langfuse for a marker string, to prove what is and isn't logged.
+
 ## Repo layout
 
 | Path | What |

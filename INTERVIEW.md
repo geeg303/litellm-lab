@@ -9,6 +9,12 @@ Fill this in as you go. Starter prompts:
 - Reliability: retries, fallbacks across providers/regions, load balancing.
 - Governance: logging/redaction policy, guardrails, audit of who used what.
 
+## LiteLLM vs Langfuse (they look like they overlap)
+- **LiteLLM = control plane, in the request path** (like NetScaler): one API, keys, teams, budgets, rate limits, model allow-lists, fallbacks, guardrails. If it's down, requests stop.
+- **Langfuse = observability, beside the path** (like ControlUp/Grafana): traces of multi-step agent runs as one tree, prompt versions, evaluations/scoring, user feedback. If it's down, apps keep working.
+- Overlap is only the numbers (cost, tokens, latency): LiteLLM counts spend to *enforce* budgets; Langfuse records it to *explain* behaviour.
+- One-liner: "One enforces, the other explains."
+
 ## Trade-offs of LiteLLM
 - + Open source (MIT core), huge provider coverage, fast-moving, OpenAI + Anthropic-format endpoints.
 - − Python proxy adds latency/overhead at very high RPS; fast release cadence means read "Action required" notes before upgrades; some features (SSO for the admin UI, some audit/guardrail features) are enterprise.
@@ -54,4 +60,6 @@ Fill this in as you go. Starter prompts:
 - **The blocked fallback.** After the timeout fix, the fallback was skipped because the team wasn't approved for the backup models. Access control covers fallbacks, which stops a silent move from a local to a cloud model. ([03](notes/03-fallbacks.md))
 - **The key with no team.** A pasted placeholder left `team_id` empty; LiteLLM created a key with access to every model and no budget, with no warning. Verify on the server, require teams, audit for orphan keys. ([02](notes/02-keys.md))
 - **The untagged 9M tokens.** Breaking down spend, the biggest consumer was a background service nobody had tagged: 648 requests and 9.2M tokens in a day. $0 locally, ~$300/month on Haiku 4.5. ([04](notes/04-spend.md))
+- **The default that logged everything.** Out of the box, full prompt text sat in the gateway DB and in Langfuse (~850 requests, mostly a background memory service). Redaction fixed new requests only; old text needed a purge of three stores (DB + VACUUM, Langfuse traces, raw event files in object storage). ([05](notes/05-data-handling.md))
+- **The marker that spread.** A fake marker used to test logging also turned up in traces from a memory service that had summarised the chat containing the test. Sensitive text gets copied by secondary systems; test every path. ([05](notes/05-data-handling.md))
 - **Cold start.** First call to the GPU model ~65 s (loading weights), then ~0.5 s. Production keeps models resident. 
