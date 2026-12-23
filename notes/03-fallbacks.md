@@ -12,11 +12,11 @@
 
 | Step | Action | Result |
 |---|---|---|
-| 1 | Normal call | `192.168.1.50` (PC), fallbacks 0, `ok` |
+| 1 | Normal call | PC address (LAB_PC), fallbacks 0, `ok` |
 | 2 | Stopped Ollama on the PC, called again | **Hung for minutes.** No error, no answer |
 | 3 | Lowered the deployment `timeout` 120s → 10s | Failed after ~10s: `Timeout passed=10.0` … `Fallback to box-qwen-4b and claude-haiku-5 skipped because the caller is not authorized` |
 | 4 | Added `box-qwen-4b` and `claude-haiku-5` to the team's models | `ollama:11434` (box), fallbacks 1, answered in 0.75s / 0.6s |
-| 5 | Restarted Ollama on the PC, waited out the cooldown | `192.168.1.50` again, fallbacks 0, 0.2s; no manual failback |
+| 5 | Restarted Ollama on the PC, waited out the cooldown | PC address again, fallbacks 0, 0.2s; no manual failback |
 
 ## What I learned
 - **Down and unreachable fail differently.** A stopped service usually *refuses* the connection (fails in ms). Here the PC's firewall silently *dropped* the packets, so the gateway waited out the full timeout, then retried. 120s × 2 tries = minutes of silence. **A slow failure is worse than a fast one; fallbacks only help if timeouts are short.**
