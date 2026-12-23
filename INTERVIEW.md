@@ -49,4 +49,9 @@ Fill this in as you go. Starter prompts:
 - Is this a one-person platform at first; who covers on-call?
 
 ## Stories from the lab
-- (A failure you debugged, with what you checked and how you fixed it.)
+- **The silent fallback.** A request to the GPU model returned "ok", but the backup model had answered: the GPU host refused connections (Ollama bound to localhost). A 200 isn't proof of health; check which deployment answered and alert on fallback rate. ([03](notes/03-fallbacks.md))
+- **The hang.** With the GPU host off, apps froze for minutes: its firewall dropped packets instead of refusing, so the gateway waited out a 120 s timeout plus a retry. Fix: 10 s timeout + cooldown. A slow failure is worse than a fast one. ([03](notes/03-fallbacks.md))
+- **The blocked fallback.** After the timeout fix, the fallback was skipped because the team wasn't approved for the backup models. Access control covers fallbacks, which stops a silent move from a local to a cloud model. ([03](notes/03-fallbacks.md))
+- **The key with no team.** A pasted placeholder left `team_id` empty; LiteLLM created a key with access to every model and no budget, with no warning. Verify on the server, require teams, audit for orphan keys. ([02](notes/02-keys.md))
+- **The untagged 9M tokens.** Breaking down spend, the biggest consumer was a background service nobody had tagged: 648 requests and 9.2M tokens in a day. $0 locally, ~$300/month on Haiku 4.5. ([04](notes/04-spend.md))
+- **Cold start.** First call to the GPU model ~65 s (loading weights), then ~0.5 s. Production keeps models resident. 

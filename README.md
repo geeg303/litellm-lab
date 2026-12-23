@@ -15,9 +15,12 @@ A self-hosted LLM gateway lab, built to learn how a company runs [LiteLLM](https
           │      │       │ traces (callback)
           │      │       └────────────────────▶ Langfuse :3033 (web + worker,
           │      │                                ClickHouse, Redis, MinIO)
-          │      └──▶ cloud providers (OpenRouter / Anthropic, capped key)
-          └──▶ Ollama (small local CPU models: qwen2.5 1.5B, llama3.2 1B)
+          │      └──▶ Anthropic (capped key): Claude Haiku 4.5 / 5.5, Sonnet, Opus, Fable
+          ├──▶ Ollama on a gaming PC GPU (RX 9070 XT): Gemma 4 12B   [often off]
+          └──▶ Ollama on the lab host CPU: Qwen 3.5 4B, Qwen 2.5 1.5B, Llama 3.2 1B
 ```
+
+Fallback chain used in the exercises: `euc-chat` = PC GPU → host CPU → Claude Haiku 5.5 (short timeout + 5-minute cooldown).
 
 - **LiteLLM proxy** — the gateway. Config in `stack/litellm-config.yaml`; keys/teams/budgets live in Postgres.
 - **Langfuse** — tracing and cost per request (prompt, response, latency, tokens, user, team).
@@ -25,6 +28,18 @@ A self-hosted LLM gateway lab, built to learn how a company runs [LiteLLM](https
 - **Open WebUI** — chat front end that only talks to LiteLLM, using its own virtual key (a "team" like any other).
 
 Everything runs in Docker Compose (`stack/compose.yaml`). Secrets are generated on the host into `600` env files and never committed.
+
+## Progress
+
+| # | Exercise | Status | Notes |
+|---|---|---|---|
+| 0 | Tour | done | |
+| 1 | Add a cloud model safely | done (Anthropic, capped key, 5 Claude models) | |
+| 2 | Teams, virtual keys, budgets | done | [notes/02-keys.md](notes/02-keys.md) |
+| 3 | Routing, retries, fallbacks | done | [notes/03-fallbacks.md](notes/03-fallbacks.md) |
+| 4 | Spend tracking and chargeback | done | [notes/04-spend.md](notes/04-spend.md) |
+| 5 | Observability and data handling | next | |
+| 6–10 | Guardrails, caching, clients, operations, alternatives | to do | |
 
 ## Repo layout
 
