@@ -39,6 +39,16 @@ model_list:
       think: false   # with thinking on, Gemma 4 burned 12.8k tokens reasoning and returned no JSON
     model_info: { description: "Hindsight extraction: gaming PC, falls back to box CPU" }
   # Cloud models get added once a capped API key is saved (exercise 1). Example:
+  # Exercise 3: the "team chat" model apps call. Primary = gaming PC GPU; fallbacks in router_settings.
+  - model_name: euc-chat
+    litellm_params:
+      model: ollama_chat/gemma4:12b
+      api_base: http://LAB_PC:11434
+      timeout: 10   # Ex3 lesson: PC off = packets dropped (no "refused"), so a long timeout looks like a hang
+      think: false
+      input_cost_per_token: 0.0000001
+      output_cost_per_token: 0.0000002
+    model_info: { description: "Ex3: PC Gemma -> box Qwen 4B -> Claude Haiku 5.5" }
   # Cloud model (exercise 1). Key from set-ailab-key anthropic -> .env.litellm; price comes from LiteLLM's built-in cost map.
   - model_name: claude-haiku
     litellm_params:
@@ -69,7 +79,7 @@ router_settings:
   # PC off -> fail fast and skip it for 5 min (cooldown), then fall back to the box CPU model.
   allowed_fails: 1
   cooldown_time: 300
-  fallbacks: [{"memory-llm": ["box-qwen-4b"]}, {"gaming-pc-gemma": ["box-qwen-4b"]}]
+  fallbacks: [{"memory-llm": ["box-qwen-4b"]}, {"gaming-pc-gemma": ["box-qwen-4b"]}, {"euc-chat": ["box-qwen-4b", "claude-haiku-5"]}]
   # Exercise 3 adds more fallbacks here, e.g.  {"local-qwen": ["local-llama"]}
 
 general_settings:
