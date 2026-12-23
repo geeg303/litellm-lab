@@ -23,6 +23,19 @@ The model still answered normally with redaction on: it controls what is *logged
 - **Redaction keeps what operations need:** cost, tokens, latency, model, user, session, team. Chargeback and monitoring still work; debugging prompt content gets harder (the trade-off).
 - Two separate switches: `turn_off_message_logging` (callbacks such as Langfuse) and `store_prompts_in_spend_logs` (the gateway's own DB). Turning on one leaves the other store full.
 
+## Purge of text logged before redaction
+| Store | What was there | How it was removed | After |
+|---|---|---|---|
+| Gateway spend logs (Postgres) | 850 rows with prompt/response text | `UPDATE` text columns to `{}`, then `VACUUM FULL` | 0 rows with text; spend/tokens kept; table 12 MB → 5.7 MB |
+| Langfuse traces (ClickHouse) | 875 traces with text | Langfuse API `DELETE /api/public/traces` (batches of 100) | 0 unredacted observations |
+| Langfuse raw event files (MinIO) | 542 raw OTEL batch files, 98 MB | Not removed by trace deletion (batches mix many traces). Deleted batches older than the redaction switch with `mc rm --older-than` | 95 files, 1.5 MB (post-redaction only) |
+
+Lessons:
+- **Overwriting isn't deleting.** Postgres keeps old row versions on disk until the table is rewritten (`VACUUM FULL`).
+- **Every store has its own delete path.** Deleting traces in the app left the raw ingestion files in object storage untouched: a third copy you only find by looking at the storage layer.
+- **The marker spread through a second system.** Two of the three Langfuse hits for `CANARY-0001` weren't the test request: a memory service had summarised the chat that contained the test command. Test every path data can take.
+- **Backups still hold old copies** until they expire; purge plans must include backup retention.
+
 ## Where prompt data can live (the healthcare checklist)
 1. The model provider (covered by BAA / zero-data-retention terms; region).
 2. Gateway spend logs (DB) → `store_prompts_in_spend_logs: false`.
