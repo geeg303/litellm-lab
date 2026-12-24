@@ -35,7 +35,7 @@ Everything runs in Docker Compose (`stack/compose.yaml`). Secrets are generated 
 
 Apps call the **gateway name**; the gateway decides where it runs. The full config is in [`stack/litellm-config.yaml`](stack/litellm-config.yaml).
 
-**Gaming PC GPU** (Ollama, RX 9070 XT 16 GB; only one model loaded at a time, and a swap takes ~60 s). Details in [notes/local-models.md](notes/local-models.md).
+**Gaming PC GPU** (Ollama, RX 9070 XT 16 GB; only one model loaded at a time, and a swap takes ~60 s). Details in [notes/13-local-models.md](notes/13-local-models.md).
 
 | Gateway name | Model | Size | Used for | If the PC is off |
 |---|---|---|---|---|
@@ -81,7 +81,7 @@ Which team can reach which model is set per team (exercise 2): adding a model to
 | 3 | Routing, retries, fallbacks | done | [notes/03-fallbacks.md](notes/03-fallbacks.md) |
 | 4 | Spend tracking and chargeback | done | [notes/04-spend.md](notes/04-spend.md) |
 | 5 | Observability and data handling | done | [notes/05-data-handling.md](notes/05-data-handling.md) |
-| side | Local models on one 16 GB GPU: sizing, swaps, context length | done | [notes/local-models.md](notes/local-models.md) |
+| 13 | Local model fleet on one 16 GB GPU: sizing, swaps, context length, choosing a model | setup done; hands-on to do | [notes/13-local-models.md](notes/13-local-models.md) |
 | 6–10 | Guardrails, caching, clients, operations, alternatives | to do | |
 | 11 | Agents: build a tool loop, MCP + agent registry through the gateway, break it safely | to do | |
 | 12 | Capstone: move light Hermes jobs to local models (triage, eval, canary, measure) | to do (Hindsight already moved as the worked example) | |

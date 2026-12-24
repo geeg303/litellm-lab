@@ -1,6 +1,6 @@
 # Local models on one GPU: sizing, swaps, context length
 
-Side lab (not a numbered exercise). Goal: give the gateway several local models on one consumer GPU and learn what breaks when you do.
+Exercise 13 (see EXERCISES.md). The setup below was done with Hermes; the exercise steps re-run each experiment yourself. Goal: give the gateway several local models on one consumer GPU and learn what breaks when you do.
 
 **Hardware:** one desktop GPU with **16 GB VRAM** (AMD, ROCm), running Ollama on Windows. The lab gateway reaches it over the LAN; the GPU host's firewall allows only the gateway host.
 
