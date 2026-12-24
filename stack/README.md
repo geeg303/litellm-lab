@@ -38,5 +38,9 @@ ollama pull qwen3.5:9b-q8_0
 ollama pull hf.co/unsloth/Qwen3.6-35B-A3B-GGUF:UD-Q3_K_S
 ollama pull hf.co/unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL
 ollama pull hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ4_XS
+ollama pull gpt-oss:20b
+ollama pull hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M
+ollama pull hf.co/mudler/Ornith-1.5-35B-A3B-APEX-GGUF:Ornith-1.5-35B-A3B-APEX-I-Mini.gguf
+ollama pull qwen4-35b-a3b:iq3_xxs   # 35 GB: spills to system RAM
 ```
 Ollama settings on the PC (user environment variables): `OLLAMA_HOST=0.0.0.0:11434`, `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_KEEP_ALIVE=30m`, `OLLAMA_NUM_PARALLEL` unset (auto). The Windows firewall allows port 11434 from the gateway host only.

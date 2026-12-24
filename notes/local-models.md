@@ -11,7 +11,11 @@ Side lab (not a numbered exercise). Goal: give the gateway several local models 
 | `memory-llm` / `gaming-pc-gemma` | Gemma 4 12B | Q4_K_M | 7.5 GB | fast, fully on GPU | Background memory service (fact extraction, JSON), general | Fallback to a CPU model on the gateway host |
 | `pc-qwen-9b` | Qwen 3.5 9B | Q8_0 | 9.7 GB | ~60 tok/s | Everyday chat, tool calls | **Manual only**, no fallback |
 | `pc-qwen-35b` | Qwen 3.6 35B-A3B (MoE) | Unsloth UD-Q3_K_S | 15.1 GB | ~46 tok/s | "Bigger brain" that is still fast | **Manual only**, no fallback |
-| (not in gateway) | Qwen 3.8 27B (dense) | UD-Q3_K_XL / UD-IQ4_XS | 13–14 GB | 11–15 tok/s | Kept on disk for comparison | – |
+| `pc-qwen-27b` / `pc-qwen-27b-iq4` | Qwen 3.8 27B (dense) | UD-Q3_K_XL / UD-IQ4_XS | 13–14 GB | 11–15 tok/s; 63 s / 164 s first call incl. load | Dense comparison | **Manual only** |
+| `pc-gpt-oss-20b` | gpt-oss 20B | MXFP4 | 12.8 GB | 44 s first call incl. load; always reasons | Reasoning, tools | **Manual only** |
+| `pc-minicpm-15b` | MiniCPM5 15B-A2.5B (MoE) | Q4_K_M | 8.5 GB | 55 s first call incl. load | Small MoE | **Manual only** |
+| `pc-ornith-35b` | Ornith 1.5 35B-A3B (MoE, Qwen fine-tune) | Q3_K_M | 13.4 GB | 87 s first call incl. load | Fine-tune vs base comparison | **Manual only** |
+| `pc-qwen4-35b` | Qwen 4 35B-A3B | IQ3_XXS | 34.7 GB | 218 s first call; mostly in system RAM | Shows what "doesn't fit" costs | **Manual only** |
 
 Too big for 16 GB: dense 27B+ at 4-bit or more (17 GB+), Gemma 4 26B, Qwen 4 (an extra ~20B-parameter lookup table, ≥23 GB even at 2-bit).
 
@@ -25,6 +29,8 @@ Too big for 16 GB: dense 27B+ at 4-bit or more (17 GB+), Gemma 4 26B, Qwen 4 (an
 - **Swap cost:** a model swap takes **~50–60 s** under load (unload + load weights). Every caller of a local model needs a timeout above that (we use 180–300 s), or the swap looks like an outage.
 - **Parallel slots:** `OLLAMA_NUM_PARALLEL` > 1 lets one model serve several requests at once, but each slot needs its own KV cache. At 32k context that doubles the memory. Left on auto for a single-user lab; production engines (vLLM) solve this with paged KV caches and continuous batching.
 - **Keep-alive:** `OLLAMA_KEEP_ALIVE=30m` keeps the last model loaded for 30 minutes, which avoids a cold start on every request.
+
+**What "doesn't fit" costs:** after a `pc-qwen4-35b` call (35 GB, spilled into system RAM), the next `memory-llm` call took **215 s** instead of ~14 s while the big model unloaded and Gemma reloaded. One oversized model on a shared GPU slows every other user, which is the case for per-team model allow-lists and one model per GPU.
 
 ## What broke, and the fixes
 
