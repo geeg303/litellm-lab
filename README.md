@@ -16,7 +16,8 @@ A self-hosted LLM gateway lab, built to learn how a company runs [LiteLLM](https
           │      │       └────────────────────▶ Langfuse :3033 (web + worker,
           │      │                                ClickHouse, Redis, MinIO)
           │      └──▶ Anthropic (capped key): Claude Haiku 4.5 / 5.5, Sonnet, Opus, Fable
-          ├──▶ Ollama on a gaming PC GPU (RX 9070 XT): Gemma 4 12B   [often off]
+          ├──▶ Ollama on a gaming PC GPU (RX 9070 XT, 16 GB): Gemma 4 12B, Qwen 3.5 9B,
+          │        Qwen 3.6 35B-A3B (+2 Qwen 3.8 27B builds on disk)  [often off; 1 model loaded at a time]
           └──▶ Ollama on the lab host CPU: Qwen 3.5 4B, Qwen 2.5 1.5B, Llama 3.2 1B
 ```
 
@@ -28,6 +29,41 @@ Fallback chain used in the exercises: `euc-chat` = PC GPU → host CPU → Claud
 - **Open WebUI** — chat front end that only talks to LiteLLM, using its own virtual key (a "team" like any other).
 
 Everything runs in Docker Compose (`stack/compose.yaml`). Secrets are generated on the host into `600` env files and never committed.
+
+## Models in the gateway
+
+Apps call the **gateway name**; the gateway decides where it runs. The full config is in [`stack/litellm-config.yaml`](stack/litellm-config.yaml).
+
+**Gaming PC GPU** (Ollama, RX 9070 XT 16 GB; only one model loaded at a time, and a swap takes ~60 s). Details in [notes/local-models.md](notes/local-models.md).
+
+| Gateway name | Model | Size | Used for | If the PC is off |
+|---|---|---|---|---|
+| `memory-llm` | Gemma 4 12B (Q4_K_M), 32k context, thinking off | 7.5 GB | Background memory service (Hindsight) | Falls back to `box-qwen-4b` |
+| `gaming-pc-gemma` | Gemma 4 12B | 7.5 GB | General chat on the GPU | Fails |
+| `euc-chat` | Gemma 4 12B, 10 s timeout | 7.5 GB | Exercise 3 team chat | `box-qwen-4b`, then `claude-haiku-5` |
+| `pc-qwen-9b` | Qwen 3.5 9B (Q8_0), thinking off | 9.7 GB | Manual use: everyday chat, tool calls (~60 tok/s) | Fails (manual only) |
+| `pc-qwen-35b` | Qwen 3.6 35B-A3B MoE (Unsloth UD-Q3_K_S), thinking off | 15.1 GB | Manual use: bigger model, still fast (~46 tok/s) | Fails (manual only) |
+| (not in gateway) | Qwen 3.8 27B (UD-Q3_K_XL and UD-IQ4_XS) | 13–14 GB | On disk for comparison (11–15 tok/s) | – |
+
+**Lab host CPU** (Ollama container on the gateway host, always on, slow)
+
+| Gateway name | Model | Size | Used for |
+|---|---|---|---|
+| `box-qwen-4b` | Qwen 3.5 4B, thinking off | 3.3 GB | Fallback for the PC models |
+| `local-qwen` | Qwen 2.5 1.5B (notional price $1/$2 per 1M tokens so budgets work) | 1.0 GB | Exercises (keys, budgets, rate limits) |
+| `local-llama` | Llama 3.2 1B | 1.3 GB | Exercises |
+
+**Anthropic API** (capped key; pinned versions; price per 1M tokens in / out)
+
+| Gateway name | Model | Price |
+|---|---|---|
+| `claude-haiku` | Claude Haiku 4.5 | LiteLLM built-in price |
+| `claude-haiku-5` | Claude Haiku 5.5 | $0.10 / $0.50 |
+| `claude-sonnet` | Claude Sonnet 5.6 | $2 / $10 |
+| `claude-opus` | Claude Opus 5.6 | $4 / $20 |
+| `claude-fable` | Claude Fable 5.2 (reasons by default: use max_tokens ≥ 200) | $8 / $40 |
+
+Which team can reach which model is set per team (exercise 2): adding a model to the gateway doesn't open it to every key.
 
 ## Progress
 
