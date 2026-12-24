@@ -60,6 +60,6 @@ Goal: be able to explain Exercises 0–5 and 12 out loud without notes, then sta
 - [ ] Decide: opt-in per key/team vs always on. What would you choose at work, and why?
 
 ## Open items (not study, just loose ends)
-- [ ] Anthropic console monthly spend limit set?
-- [ ] Decide whether to delete `qwen4-35b-a3b` from the PC (doesn't fit the card, slows everything)
+- [x] Anthropic spend: not needed. The lab uses the monthly Anthropic credit, which just cuts off when it runs out (a hard cap by design)
+- [x] Qwen 4 35B deleted from the PC and the gateway
 - [ ] Optional: SSH to the PC (`whoami`) and the Wi-Fi wake-from-sleep test

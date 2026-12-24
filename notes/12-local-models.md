@@ -15,7 +15,7 @@ Exercise 12 (see EXERCISES.md). The setup below was done with Hermes; the exerci
 | `pc-gpt-oss-20b` | gpt-oss 20B | MXFP4 | 12.8 GB | 44 s first call incl. load; always reasons | Reasoning, tools | **Manual only** |
 | `pc-minicpm-15b` | MiniCPM5 15B-A2.5B (MoE) | Q4_K_M | 8.5 GB | 55 s first call incl. load | Small MoE | **Manual only** |
 | `pc-ornith-35b` | Ornith 1.5 35B-A3B (MoE, Qwen fine-tune) | Q3_K_M | 13.4 GB | 87 s first call incl. load | Fine-tune vs base comparison | **Manual only** |
-| `pc-qwen4-35b` | Qwen 4 35B-A3B | IQ3_XXS | 34.7 GB | 218 s first call; mostly in system RAM | Shows what "doesn't fit" costs | **Manual only** |
+| ~~`pc-qwen4-35b`~~ (removed) | Qwen 4 35B-A3B | IQ3_XXS | 34.7 GB | 218 s first call; mostly in system RAM | Tested once, then deleted from the PC and the gateway | – |
 
 Too big for 16 GB: dense 27B+ at 4-bit or more (17 GB+), Gemma 4 26B, Qwen 4 (an extra ~20B-parameter lookup table, ≥23 GB even at 2-bit).
 
@@ -30,7 +30,7 @@ Too big for 16 GB: dense 27B+ at 4-bit or more (17 GB+), Gemma 4 26B, Qwen 4 (an
 - **Parallel slots:** `OLLAMA_NUM_PARALLEL` > 1 lets one model serve several requests at once, but each slot needs its own KV cache. At 32k context that doubles the memory. Left on auto for a single-user lab; production engines (vLLM) solve this with paged KV caches and continuous batching.
 - **Keep-alive:** `OLLAMA_KEEP_ALIVE=30m` keeps the last model loaded for 30 minutes, which avoids a cold start on every request.
 
-**What "doesn't fit" costs:** after a `pc-qwen4-35b` call (35 GB, spilled into system RAM), the next `memory-llm` call took **215 s** instead of ~14 s while the big model unloaded and Gemma reloaded. One oversized model on a shared GPU slows every other user, which is the case for per-team model allow-lists and one model per GPU.
+**What "doesn't fit" costs:** after a `pc-qwen4-35b` call (35 GB, spilled into system RAM), the next `memory-llm` call took **215 s** instead of ~14 s while the big model unloaded and Gemma reloaded. One oversized model on a shared GPU slows every other user, which is the case for per-team model allow-lists and one model per GPU. Decision: Qwen 4 was deleted from the PC and the gateway the same day (it didn't fit, and it hurt the memory service).
 
 ## What broke, and the fixes
 

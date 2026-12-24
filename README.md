@@ -18,7 +18,7 @@ A self-hosted LLM gateway lab, built to learn how a company runs [LiteLLM](https
           │      └──▶ Anthropic (capped key): Claude Haiku 4.5 / 5.5, Sonnet, Opus, Fable
           ├──▶ Ollama on a gaming PC GPU (RX 9070 XT, 16 GB): Gemma 4 12B, Qwen 3.5 9B,
           │        Qwen 3.6 35B, Qwen 3.8 27B ×2, gpt-oss 20B,
-          │        MiniCPM5 15B, Ornith 35B, Qwen 4 35B (RAM spill)  [often off; 1 model loaded at a time]
+          │        MiniCPM5 15B, Ornith 35B  [often off; 1 model loaded at a time]
           └──▶ Ollama on the lab host CPU: Qwen 3.5 4B, Qwen 2.5 1.5B, Llama 3.2 1B
 ```
 
@@ -49,7 +49,6 @@ Apps call the **gateway name**; the gateway decides where it runs. The full conf
 | `pc-gpt-oss-20b` | OpenAI gpt-oss 20B (MXFP4); always reasons, so use max_tokens ≥ 300 | 12.8 GB | Manual use: reasoning, tool calls | Fails (manual only) |
 | `pc-minicpm-15b` | MiniCPM5 15B-A2.5B MoE (Q4_K_M), thinking off | 8.5 GB | Manual use: small, fast MoE | Fails (manual only) |
 | `pc-ornith-35b` | Ornith 1.5 35B-A3B MoE (Qwen-based fine-tune), thinking off | 13.4 GB | Manual use: comparison against Qwen 3.6 35B | Fails (manual only) |
-| `pc-qwen4-35b` | Qwen 4 35B-A3B (IQ3_XXS) | 34.7 GB | Manual use: **doesn't fit the card**; runs mostly from system RAM, ~3.5 min per call including load | Fails (manual only) |
 
 **Lab host CPU** (Ollama container on the gateway host, always on, slow)
 
