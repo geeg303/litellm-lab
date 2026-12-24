@@ -108,7 +108,7 @@ Spend an hour each reading/trying: Portkey Gateway, Bifrost, TensorZero, Envoy/K
 
 **The idea in one line:** an agent is a model in a loop with tools. The model decides which tool to call, your code runs it and hands back the result, and that repeats until the model answers. Hermes is an agent, and so is Claude Code. A plain request to `chat/completions` is not one.
 
-1. **When to use an agent, and when not to (write it down first).** Use one only when the steps can't be known in advance: "figure out why Tdarr is failing" (read logs, check disks, check the queue, then decide). For fixed steps, use a script plus one model call, which is cheaper, faster and testable. That's the pattern in the capstone (Ex 12). Agents cost more, because every step is a separate model call that re-sends the whole conversation. They're also slower and harder to test. In `notes/11-agents.md`, sort 5 tasks of your own into "agent" or "script".
+1. **When to use an agent, and when not to (write it down first).** Use one only when the steps can't be known in advance: "figure out why Tdarr is failing" (read logs, check disks, check the queue, then decide). For fixed steps, use a script plus one model call, which is cheaper, faster and testable. That's the pattern in the capstone (Ex 13). Agents cost more, because every step is a separate model call that re-sends the whole conversation. They're also slower and harder to test. In `notes/11-agents.md`, sort 5 tasks of your own into "agent" or "script".
 2. **Build the loop yourself.** Write `scripts/agent_loop.py` (about 60 lines, official OpenAI SDK, `base_url=$LITELLM`, a lab team key):
    - Two **read-only** tools: `get_box_status` (reads one status JSON file) and `get_time`.
    - The loop sends the messages plus the tool definitions. If the reply contains `tool_calls`, run each one, append a `role: tool` message with the result, and loop again. Otherwise print the answer.
@@ -126,28 +126,8 @@ Spend an hour each reading/trying: Portkey Gateway, Bifrost, TensorZero, Envoy/K
 **Prove it:** `notes/11-agents.md` with your agent-vs-script table, the model comparison (steps, tokens, cost, correct answers), screenshots of the MCP access control working, and the runaway and injection results.
 **Interview angle:** "agent = model + tools + loop"; agents are the right tool for open-ended work, not fixed workflows; their cost grows with every step; least-privilege tools, step and budget limits, approval gates and kill switches; MCP and agent registries as the gateway's job for governing tools and agents, the same way it governs models.
 
-## 12. Capstone: move real light workloads to local models
-**Goal:** do what a company does with a gateway. Take real, recurring jobs off the expensive frontier model and put them on a cheap local one, without the jobs getting worse. Here the jobs are your own Hermes scheduled tasks: they run on Claude Opus/Sonnet, billed to Claude extra-usage credits.
-
-Already done (the worked example): Hindsight memory extraction runs on `memory-llm` (gaming-PC Gemma 4 12B, CPU fallback `box-qwen-4b`, own key `hindsight-memory`). Read its setup in the gateway config before starting.
-
-1. **Inventory and triage.** List every scheduled job (`hermes cron list`) with its model, how often it runs, and roughly how many tokens it uses (`hermes insights`, LiteLLM/Langfuse for gateway jobs). Put each job in one bucket:
-   - **Local-friendly:** summarize or format data that a script already collected (AI digest write-up, crypto daily report, crypto alert wording, Plex weekly digest text).
-   - **Keep on Claude:** multi-step tool use, web research, judgment calls or anything that acts on your accounts (security watch, container update review, email chores, morning brief).
-   Write the reason for each choice. That table is the interview answer to "how do you decide what goes to which model?"
-2. **Pick a pattern for each local job.**
-   - **A. Script + one LLM call (preferred):** the script gathers the data, sends one `chat/completions` request to the gateway, and prints the result. It runs as a `no_agent` cron, so Claude never wakes up. This is small, testable and cheap.
-   - **B. Full Hermes agent on a local model:** the job's provider/base URL points at the gateway. Check the size first: a Hermes agent turn sends about 20–30k input tokens, but the PC is set to a 16k context, so it would be cut off. Also expect weaker tool calling from a 12B model. Only use this if A can't work.
-3. **Production hygiene on the gateway.** Create a separate alias (e.g. `light-tasks` → PC Gemma, falling back to `box-qwen-4b`) and its own key `hermes-light` that can use only those models. Keep the PC deployment's `timeout` short (about 10 s), set `think: false` and give it a notional price. Don't reuse the aliases you break on purpose in other exercises: real jobs must not depend on lab experiments.
-4. **Eval before you switch (the important part).** For each job, save 5–10 real inputs, or yesterday's script output. Run them through Claude and through `light-tasks`, then score both against a short checklist: facts correct, nothing important dropped, format right, no made-up items. Put the script in `scripts/eval_light.py` and the results in a table. Switch a job only if the local model passes.
-5. **Switch one job at a time, with a rollback.** Run the old and new versions side by side for a few days (deliver the new one to a test channel), then cut over. Keep a one-line rollback command (point the job back at Claude) in the notes.
-6. **Measure.** After a week, compare Claude usage before and after (`hermes insights`), and gateway spend per tag (`tags: ["job:<name>"]`). Also count how often the PC-off fallback answered, and how much slower it was.
-
-**Prove it:** `notes/12-offload.md` with the triage table, the eval scores, the jobs you moved, the before/after usage, and one failure you hit (with how you caught it).
-**Interview angle:** model tiering and cost control ("route by task, not by habit"), evals as the gate for any model change, shadow/canary rollout, fallback when self-hosted capacity disappears, and data locality (personal email/finance summaries never leave the house).
-
-## 13. Local model fleet: many models, one GPU
-**Goal:** run several open-weight models behind the gateway on one 16 GB GPU, and learn the trade-offs that decide what a company self-hosts: does it fit, how fast is it, what does switching cost, and which model is good enough for the job. The setup is already done (11 PC models in the gateway as `pc-*`, all manual only); see [notes/13-local-models.md](notes/13-local-models.md) and the model tables in the README. These steps have you re-run each experiment and write your own conclusions.
+## 12. Local model fleet: many models, one GPU
+**Goal:** run several open-weight models behind the gateway on one 16 GB GPU, and learn the trade-offs that decide what a company self-hosts: does it fit, how fast is it, what does switching cost, and which model is good enough for the job. The setup is already done (11 PC models in the gateway as `pc-*`, all manual only); see [notes/12-local-models.md](notes/12-local-models.md) and the model tables in the README. These steps have you re-run each experiment and write your own conclusions.
 
 Setup on the box: `source ailab-env` (loads `$LITELLM` and `$MASTER` without printing them). A helper for the steps below (paste once per shell):
 ```bash
@@ -159,8 +139,69 @@ ask() { curl -s -m 600 -w '\n  http=%{http_code} time=%{time_total}s\n' $LITELLM
 3. **The model that doesn't fit.** Call `pc-qwen4-35b` once (35 GB on a 16 GB card; it takes minutes). While it runs, check `/api/ps` (`size_vram` vs `size`). Afterwards, time a `memory-llm` call. Write down what one oversized model did to everyone else on the GPU.
 4. **Reproduce the context-length outage.** Make a model entry `ctx-test` that points at `gemma4:12b` on the GPU host **without** `num_ctx` (copy `gaming-pc-gemma`). Send a ~20k-token prompt (`python3 -c "print('the printer needs toner. ' * 4000)"`) and capture the error. Add `num_ctx: 32768` to `ctx-test`, restart the gateway, and send it again. Delete `ctx-test` afterwards. (This is the bug that failed 60% of the memory service's requests.)
 5. **Reproduce the empty 200.** Make `think-test` pointing at `qwen3.5:9b-q8_0` without `think: false`. Ask it something with `max_tokens` 100: you should get http 200 and `<EMPTY>`. Raise `max_tokens` to 1500 and look at what came back and how long it took. Delete `think-test`. Write one sentence on what a health check must test besides the status code.
-6. **Pick the right model for a job.** Choose two real tasks: (a) "summarise these 10 log lines into 3 bullets", and (b) "write a PowerShell one-liner that lists services set to Automatic that are stopped". Run each on `pc-minicpm-15b`, `pc-qwen-9b`, `pc-gpt-oss-20b`, `pc-qwen-35b` and `claude-haiku-5`. Score each answer 0–2 for correctness, format and made-up facts, and record time and cost. Which is the **cheapest model that passes**? That is the answer the capstone (exercise 12) needs.
+6. **Pick the right model for a job.** Choose two real tasks: (a) "summarise these 10 log lines into 3 bullets", and (b) "write a PowerShell one-liner that lists services set to Automatic that are stopped". Run each on `pc-minicpm-15b`, `pc-qwen-9b`, `pc-gpt-oss-20b`, `pc-qwen-35b` and `claude-haiku-5`. Score each answer 0–2 for correctness, format and made-up facts, and record time and cost. Which is the **cheapest model that passes**? That is the answer the capstone (exercise 13) needs.
 7. **Give a team access, on purpose.** Pick the one or two winners from step 6 and add them to the `euc` team's model list (`/team/update`). Show that `euc-gianna` can call a winner and gets a 403 on `pc-qwen4-35b`. Explain why the oversized model stays admin-only.
 
-**Prove it:** `notes/13-local-models.md` extended with your fit predictions vs reality (step 1), the swap timings (step 2), the before/after error from step 4, the step 6 scoring table, and the team change from step 7.
+**Prove it:** `notes/12-local-models.md` extended with your fit predictions vs reality (step 1), the swap timings (step 2), the before/after error from step 4, the step 6 scoring table, and the team change from step 7.
 **Interview angle:** GPU sizing (weights + KV cache × context × concurrency), quantization and MoE trade-offs, why production pins one model per GPU (or per vLLM instance) and routes at the gateway, quiet defaults (context length, thinking) as an outage cause, and "cheapest model that passes the eval" as the selection rule.
+
+## 13. Capstone: move real light workloads to local models
+**Goal:** do what a company does with a gateway. Take real, recurring jobs off the expensive frontier model and put them on a cheap local one, without the jobs getting worse, and run them with every control from exercises 2–12. Here the jobs are your own Hermes scheduled tasks: they run on Claude Opus/Sonnet, billed to Claude extra-usage credits.
+
+**Before you start:** exercises 2–5 and 12 are required; 6, 7 and 11 make it better. You'll use:
+- **Ex 2** (teams, keys, budgets): a dedicated team and key for the jobs.
+- **Ex 3** (fallbacks, timeouts, cooldowns): what happens when the PC is off.
+- **Ex 4** (spend, tags): measuring before and after.
+- **Ex 5** (redaction): job text such as email and finance summaries must not land in the logs.
+- **Ex 6** (guardrails): block anything sensitive leaving the house if a job ever falls back to Claude.
+- **Ex 7** (caching): repeated identical prompts.
+- **Ex 11** (agents vs scripts): the decision in step 2.
+- **Ex 12** (the local model fleet): which model passes for which task, and what a model swap costs.
+
+**Already done (the worked example):** Hindsight memory extraction runs on `memory-llm` (gaming-PC Gemma 4 12B, `num_ctx: 32768`, `think: false`, falls back to `box-qwen-4b` on the CPU, key `hindsight-memory`). It also shows what goes wrong: a 16k context default failed 60% of its requests until it was fixed ([notes/12](notes/12-local-models.md)), and its key has no team or budget, which is an open governance finding ([notes/04](notes/04-spend.md)). Read its config entry before starting.
+
+1. **Inventory and triage.** List every scheduled job (`hermes cron list`) with its model, how often it runs, and roughly how many input tokens it sends (`hermes insights`, or LiteLLM/Langfuse for jobs already on the gateway). Put each job in a bucket:
+   - **Local-friendly:** summarise or format data a script already collected (AI digest write-up, crypto daily report, crypto alert wording, Plex weekly digest text).
+   - **Keep on Claude:** multi-step tool use, web research, judgement calls, or anything that acts on your accounts (security watch, container update review, email chores, morning brief). Use the agent-vs-script test from Ex 11.
+   - **Data sensitivity**, as its own column: does the job handle personal email, finance or account data? If so it must stay local *or* go through a guardrail (Ex 6), never fall back to the cloud silently.
+   Write the reason for every choice. That table is the interview answer to "how do you decide what goes to which model?"
+2. **Pick a pattern for each local job.**
+   - **A. Script plus one LLM call (preferred):** the script gathers the data, sends one `chat/completions` request to the gateway and prints the result. It runs as a `no_agent` cron, so Claude never wakes up. Small, testable and cheap.
+   - **B. Full Hermes agent on a local model:** the job's base URL points at the gateway. Check the size first: an agent turn sends about 20–30k input tokens. That now fits the 32k context we give Gemma, but leaves little room, and a 12B model's tool calling is weaker (measure it in Ex 11 step 3). Use B only if A can't work.
+3. **Choose the model with your Ex 12 results.** Use your step-6 scoring table: pick the **cheapest model that passes** for each job's kind of task. Mind the GPU rules from Ex 12:
+   - The PC loads **one model at a time**. Any job not on `gemma4:12b` evicts `memory-llm` and costs about 60 seconds in both directions. Prefer Gemma unless another model is clearly better, and schedule non-Gemma jobs away from busy memory times.
+   - Never use a model that doesn't fit the card (`pc-qwen4-35b`).
+   - Set `think: false` (or a large `max_tokens`) and an explicit `num_ctx` sized from the job's real prompt length. Remember the quiet defaults.
+4. **Production hygiene on the gateway.**
+   - Create a separate alias (e.g. `light-tasks` → the chosen PC model, falling back to `box-qwen-4b`). Don't point real jobs at lab aliases you break on purpose (`euc-chat`, the `pc-*` manual models).
+   - **Timeout:** the Ex 3 lesson was "short timeouts", but the Ex 12 lesson was "a swap takes 60 s". Resolve it on purpose: either keep the job on the resident model with a ~15 s timeout, or allow 120 s+ if it must swap. Write down which you chose and why.
+   - Create a team `automation` with a monthly budget and only the `light-tasks` models, plus a key `hermes-light` owned by it. Move `hindsight-memory` into the same team to close the Ex 4 finding.
+   - Give the local model a notional price (Ex 4) and tag every request `job:<name>`.
+   - Confirm redaction still covers these requests (`ailab-findtext` with a marker, Ex 5). If any job could fall back to Claude, attach the Ex 6 guardrail to the key. Optional: turn on caching (Ex 7) for jobs that resend identical prompts.
+5. **Evaluate before you switch (the important part).** For each job, save 5–10 real inputs, or yesterday's script output, with any personal details replaced by made-up ones. Run them through Claude and through `light-tasks`, then score both against a short checklist: facts correct, nothing important dropped, format right, no made-up items. Put the script in `scripts/eval_light.py` (reuse your Ex 12 scoring code) and log the runs to Langfuse with a tag, so you can compare them side by side. Switch a job only if the local model passes.
+6. **Switch one job at a time, with a rollback.** Run the old and new versions side by side for a few days (deliver the new one to a test channel), then cut over. Keep a one-line rollback command (point the job back at Claude) in the notes.
+7. **Measure.** After a week, compare:
+   - Claude usage before and after (`hermes insights`).
+   - Gateway spend per tag (`job:<name>`) and per team (`automation`).
+   - How often the PC-off fallback answered, and how much slower it was.
+   - How many requests failed or swapped models (4xx rate, swap delays seen on `memory-llm`).
+
+**Prove it:** `notes/13-offload.md` with:
+- the triage table (including the sensitivity column)
+- the model choice for each job, with its Ex 12 score
+- the timeout decision
+- the `automation` team and key setup
+- the eval scores
+- the jobs you moved
+- the before/after usage
+- one failure you hit, and how you caught it
+
+**Interview angle:**
+- Model tiering and cost control: "route by task, not by habit".
+- "The cheapest model that passes the eval" as the selection rule.
+- Evals as the gate for any model change.
+- Shadow/canary rollout.
+- Fallback when self-hosted capacity disappears, and why sensitive data must not fall back to the cloud silently.
+- Every workload gets its own team, key, budget and tags.
+- Data locality: personal email and finance summaries never leave the house.
+- One model per GPU, and what a swap costs a shared GPU.

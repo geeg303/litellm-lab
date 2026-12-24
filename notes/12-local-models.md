@@ -1,6 +1,6 @@
 # Local models on one GPU: sizing, swaps, context length
 
-Exercise 13 (see EXERCISES.md). The setup below was done with Hermes; the exercise steps re-run each experiment yourself. Goal: give the gateway several local models on one consumer GPU and learn what breaks when you do.
+Exercise 12 (see EXERCISES.md). The setup below was done with Hermes; the exercise steps re-run each experiment yourself. Goal: give the gateway several local models on one consumer GPU and learn what breaks when you do.
 
 **Hardware:** one desktop GPU with **16 GB VRAM** (AMD, ROCm), running Ollama on Windows. The lab gateway reaches it over the LAN; the GPU host's firewall allows only the gateway host.
 
@@ -63,7 +63,7 @@ Test results after the change, through the gateway: `pc-qwen-9b` 200 in 12.7 s a
 
 ## Why "manual only" for the new models
 
-Automatic routing and fallbacks to these models would make a background job silently evict the memory model and add ~60 s swaps. Until there's a second GPU, they are opt-in by name. The next step is a router that picks by task (exercise 12 capstone).
+Automatic routing and fallbacks to these models would make a background job silently evict the memory model and add ~60 s swaps. Until there's a second GPU, they are opt-in by name. The next step is a router that picks by task (exercise 13, the capstone).
 
 ## Interview angles
 
