@@ -73,6 +73,9 @@ Which team can reach which model is set per team (exercise 2): adding a model to
 
 ## Progress
 
+Reviewing before the next exercise? Start with [REVIEW.md](REVIEW.md) (self-check list for exercises 0–5 and 12, plus Exercise 6 prep).
+
+
 | # | Exercise | Status | Notes |
 |---|---|---|---|
 | 0 | Tour | done | |
