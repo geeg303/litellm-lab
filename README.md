@@ -17,8 +17,7 @@ A self-hosted LLM gateway lab, built to learn how a company runs [LiteLLM](https
           │      │                                ClickHouse, Redis, MinIO)
           │      └──▶ Anthropic (capped key): Claude Haiku 4.5 / 5.5, Sonnet, Opus, Fable
           ├──▶ Ollama on a gaming PC GPU (RX 9070 XT, 16 GB): Gemma 4 12B, Qwen 3.5 9B,
-          │        Qwen 3.6 35B, Qwen 3.8 27B ×2, gpt-oss 20B,
-          │        MiniCPM5 15B, Ornith 35B  [often off; 1 model loaded at a time]
+          │        Qwen 3.8 27B (IQ4_XS), gpt-oss 20B  [often off; 1 model loaded at a time]
           └──▶ Ollama on the lab host CPU: Qwen 3.5 4B, Qwen 2.5 1.5B, Llama 3.2 1B
 ```
 
@@ -43,12 +42,8 @@ Apps call the **gateway name**; the gateway decides where it runs. The full conf
 | `gaming-pc-gemma` | Gemma 4 12B | 7.5 GB | General chat on the GPU | Fails |
 | `euc-chat` | Gemma 4 12B, 10 s timeout | 7.5 GB | Exercise 3 team chat | `box-qwen-4b`, then `claude-haiku-5` |
 | `pc-qwen-9b` | Qwen 3.5 9B (Q8_0), thinking off | 9.7 GB | Manual use: everyday chat, tool calls (~60 tok/s) | Fails (manual only) |
-| `pc-qwen-35b` | Qwen 3.6 35B-A3B MoE (Unsloth UD-Q3_K_S), thinking off | 15.1 GB | Manual use: bigger model, still fast (~46 tok/s) | Fails (manual only) |
-| `pc-qwen-27b` | Qwen 3.8 27B dense (UD-Q3_K_XL), thinking off | 13.1 GB | Manual use: newer dense model (~15 tok/s) | Fails (manual only) |
 | `pc-qwen-27b-iq4` | Qwen 3.8 27B dense (UD-IQ4_XS), thinking off | 14.2 GB | Manual use: same model, less compression (~11 tok/s) | Fails (manual only) |
 | `pc-gpt-oss-20b` | OpenAI gpt-oss 20B (MXFP4); always reasons, so use max_tokens ≥ 300 | 12.8 GB | Manual use: reasoning, tool calls | Fails (manual only) |
-| `pc-minicpm-15b` | MiniCPM5 15B-A2.5B MoE (Q4_K_M), thinking off | 8.5 GB | Manual use: small, fast MoE | Fails (manual only) |
-| `pc-ornith-35b` | Ornith 1.5 35B-A3B MoE (Qwen-based fine-tune), thinking off | 13.4 GB | Manual use: comparison against Qwen 3.6 35B | Fails (manual only) |
 
 **Lab host CPU** (Ollama container on the gateway host, always on, slow)
 

@@ -10,12 +10,14 @@ Exercise 12 (see EXERCISES.md). The setup below was done with Hermes; the exerci
 |---|---|---|---|---|---|---|
 | `memory-llm` / `gaming-pc-gemma` | Gemma 4 12B | Q4_K_M | 7.5 GB | fast, fully on GPU | Background memory service (fact extraction, JSON), general | Fallback to a CPU model on the gateway host |
 | `pc-qwen-9b` | Qwen 3.5 9B | Q8_0 | 9.7 GB | ~60 tok/s | Everyday chat, tool calls | **Manual only**, no fallback |
-| `pc-qwen-35b` | Qwen 3.6 35B-A3B (MoE) | Unsloth UD-Q3_K_S | 15.1 GB | ~46 tok/s | "Bigger brain" that is still fast | **Manual only**, no fallback |
-| `pc-qwen-27b` / `pc-qwen-27b-iq4` | Qwen 3.8 27B (dense) | UD-Q3_K_XL / UD-IQ4_XS | 13–14 GB | 11–15 tok/s; 63 s / 164 s first call incl. load | Dense comparison | **Manual only** |
-| `pc-gpt-oss-20b` | gpt-oss 20B | MXFP4 | 12.8 GB | 44 s first call incl. load; always reasons | Reasoning, tools | **Manual only** |
-| `pc-minicpm-15b` | MiniCPM5 15B-A2.5B (MoE) | Q4_K_M | 8.5 GB | 55 s first call incl. load | Small MoE | **Manual only** |
-| `pc-ornith-35b` | Ornith 1.5 35B-A3B (MoE, Qwen fine-tune) | Q3_K_M | 13.4 GB | 87 s first call incl. load | Fine-tune vs base comparison | **Manual only** |
+| ~~`pc-qwen-35b`~~ (removed) | Qwen 3.6 35B-A3B (MoE) | Unsloth UD-Q3_K_S | 15.1 GB | ~46 tok/s | Removed from the PC by Claude after its own tests; gateway entry dropped | – |
+| `pc-qwen-27b-iq4` | Qwen 3.8 27B (dense) | UD-IQ4_XS | 14.2 GB | ~11 tok/s; 164 s first call incl. load | Dense comparison (slow; may be removed) | **Manual only** |
+| `pc-gpt-oss-20b` | gpt-oss 20B (MoE, ~3.6B active) | MXFP4 | 12.8 GB | 44 s first call incl. load; always reasons | Coding, reasoning, tools (best coder in Claude's PC tests: 46/46 hidden tests) | **Manual only** |
+| ~~`pc-minicpm-15b`~~ (removed) | MiniCPM5 15B-A2.5B (MoE) | Q4_K_M | 8.5 GB | 55 s first call incl. load | Removed from the PC by Claude after its own tests; gateway entry dropped | – |
+| ~~`pc-ornith-35b`~~ (removed) | Ornith 1.5 35B-A3B (MoE, Qwen fine-tune) | Q3_K_M | 13.4 GB | 87 s first call incl. load | Removed from the PC by Claude after its own tests; gateway entry dropped | – |
 | ~~`pc-qwen4-35b`~~ (removed) | Qwen 4 35B-A3B | IQ3_XXS | 34.7 GB | 218 s first call; mostly in system RAM | Tested once, then deleted from the PC and the gateway | – |
+
+Also removed on Dec 23: Qwen 3.8 27B UD-Q3_K_XL (`pc-qwen-27b`). Claude's own PC benchmarks (and a test of Strata, a separate local LLM app, for Qwen 4 at long context) are in the private repo `geeg303/local-llm-lab`; Strata is PC-only and not in the gateway.
 
 Too big for 16 GB: dense 27B+ at 4-bit or more (17 GB+), Gemma 4 26B, Qwen 4 (an extra ~20B-parameter lookup table, ≥23 GB even at 2-bit).
 
