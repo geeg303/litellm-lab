@@ -28,7 +28,7 @@ Goal: be able to explain Exercises 0–5 and 12 out loud without notes, then sta
 ## 4. Spend (20 min): [notes/04-spend.md](notes/04-spend.md)
 - [ ] How to label traffic: `tags`, `user`, team, key. Which report answers "what did team X spend on project Y?"
 - [ ] Why ticket-summaries cost ~12× kb-search (model choice, not volume)
-- [ ] Untagged traffic finding: what you'd do at work (require tags, per-app keys); open item: `hindsight-memory` has no team (gets fixed in Ex 13)
+- [ ] Untagged traffic finding: what you'd do at work (require tags, per-app keys); open item: `hindsight-memory` has no team (gets fixed in Ex 14)
 - [ ] Notional prices on local models: why bother when they're free?
 
 ## 5. Data handling (30 min): [notes/05-data-handling.md](notes/05-data-handling.md)

@@ -1,0 +1,28 @@
+<mxfile host="hermes">
+  <diagram id="err" name="error-dialog">
+    <mxGraphModel dx="800" dy="600" grid="0" page="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="win" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#7a7a7a;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="520" height="230" as="geometry"/>
+        </mxCell>
+        <mxCell id="bar" value="&lt;b&gt;Backup Utility 3.2&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1f5fbf;strokeColor=#1f5fbf;fontColor=#ffffff;align=left;spacingLeft=10;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="520" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="ico" value="!" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d32f2f;strokeColor=#b71c1c;fontColor=#ffffff;fontSize=30;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="24" y="56" width="52" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="msg" value="&lt;b&gt;The nightly backup failed.&lt;/b&gt;&lt;br&gt;&lt;br&gt;Error 0x80070005: Access is denied.&lt;br&gt;Script: C:\Scripts\backup-shares.ps1, line 42&lt;br&gt;Target: \\nas01\archive\2026-12&lt;br&gt;Last successful run: Dec 19, 2026 02:00" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="92" y="50" width="410" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="b1" value="Retry" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8e8e8;strokeColor=#9a9a9a;" vertex="1" parent="1">
+          <mxGeometry x="300" y="184" width="96" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="b2" value="Close" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1f5fbf;strokeColor=#1f5fbf;fontColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="408" y="184" width="96" height="30" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

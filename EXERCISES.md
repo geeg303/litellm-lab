@@ -139,16 +139,55 @@ ask() { curl -s -m 600 -w '\n  http=%{http_code} time=%{time_total}s\n' $LITELLM
 3. **The model that doesn't fit (on paper, then on purpose).** Qwen 4 35B (35 GB) was tested once and deleted because it couldn't fit the 16 GB card: its first call took 218 s, and the next `memory-llm` call took 215 s instead of ~14 s (see notes/12). First explain those numbers using your VRAM math from step 1. Then make a model spill on purpose without downloading anything: create a temporary `spill-test` entry pointing at `hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ4_XS` (14.2 GB) with `num_ctx: 65536`. The bigger KV cache pushes it past 16 GB. Call it once and check `/api/ps` (`size_vram` vs `size`) and the speed. **Safety:** this is a deliberately small spill (a few GB over 16 GB VRAM, against 32 GB RAM). Close games and heavy apps first, watch Task Manager → Memory, and stop it (`ollama stop <model>` on the PC) if RAM passes ~90%: a big enough spill exhausts RAM and can freeze or crash the PC. Delete `spill-test`, and write down what one oversized model does to everyone else on the GPU.
 4. **Reproduce the context-length outage.** Make a model entry `ctx-test` that points at `gemma4:12b` on the GPU host **without** `num_ctx` (copy `gaming-pc-gemma`). Send a ~20k-token prompt (`python3 -c "print('the printer needs toner. ' * 4000)"`) and capture the error. Add `num_ctx: 32768` to `ctx-test`, restart the gateway, and send it again. Delete `ctx-test` afterwards. (This is the bug that failed 60% of the memory service's requests.)
 5. **Reproduce the empty 200.** Make `think-test` pointing at `qwen3.5:9b-q8_0` without `think: false`. Ask it something with `max_tokens` 100: you should get http 200 and `<EMPTY>`. Raise `max_tokens` to 1500 and look at what came back and how long it took. Delete `think-test`. Write one sentence on what a health check must test besides the status code.
-6. **Pick the right model for a job.** Choose two real tasks: (a) "summarise these 10 log lines into 3 bullets", and (b) "write a PowerShell one-liner that lists services set to Automatic that are stopped". Run each on `gaming-pc-gemma`, `pc-qwen-9b`, `pc-gpt-oss-20b`, `pc-qwen-27b-iq4` and `claude-haiku-5`. Score each answer 0–2 for correctness, format and made-up facts, and record time and cost. Which is the **cheapest model that passes**? That is the answer the capstone (exercise 13) needs.
+6. **Pick the right model for a job.** Choose two real tasks: (a) "summarise these 10 log lines into 3 bullets", and (b) "write a PowerShell one-liner that lists services set to Automatic that are stopped". Run each on `gaming-pc-gemma`, `pc-qwen-9b`, `pc-gpt-oss-20b`, `pc-qwen-27b-iq4` and `claude-haiku-5`. Score each answer 0–2 for correctness, format and made-up facts, and record time and cost. Which is the **cheapest model that passes**? That is the answer the capstone (exercise 14) needs.
 7. **Give a team access, on purpose.** Pick the one or two winners from step 6 and add them to the `euc` team's model list (`/team/update`). Show that `euc-gianna` can call a winner and gets a 403 on a model you didn't add (e.g. `pc-qwen-27b-iq4`). Explain why slow or GPU-hungry models stay admin-only.
 
 **Prove it:** `notes/12-local-models.md` extended with your fit predictions vs reality (step 1), the swap timings (step 2), the before/after error from step 4, the step 6 scoring table, and the team change from step 7.
 **Interview angle:** GPU sizing (weights + KV cache × context × concurrency), quantization and MoE trade-offs, why production pins one model per GPU (or per vLLM instance) and routes at the gateway, quiet defaults (context length, thinking) as an outage cause, and "cheapest model that passes the eval" as the selection rule.
 
-## 13. Capstone: move real light workloads to local models
-**Goal:** do what a company does with a gateway. Take real, recurring jobs off the expensive frontier model and put them on a cheap local one, without the jobs getting worse, and run them with every control from exercises 2–12. Here the jobs are your own Hermes scheduled tasks: they run on Claude Opus/Sonnet, billed to Claude extra-usage credits.
+## 13. Harness bake-off: rebuild the Claude desktop app on local models
+**Goal:** a model is only half of what people call "Claude". The other half is the **harness**: the app around the model that adds projects, memory, artifacts, tools (MCP), file and folder work, and the agent loop. Pair the same local models with six different harnesses, measure what each harness adds (and what it costs in tokens), and find the best harness + model combination for each kind of work. Reference point: the Claude desktop app on your own subscription.
 
-**Before you start:** exercises 2–5 and 12 are required; 6, 7 and 11 make it better. You'll use:
+**The harnesses** (desktop apps on the laptop, `cachmeoutsidehowboutdat`, plus Open WebUI on the box; all talk to the gateway):
+| # | Harness | Why it's in the test |
+|---|---|---|
+| 1 | **Open WebUI** (already on the box, :8380) | web app: artifacts, knowledge, memory, tools/MCP |
+| 2 | **Cherry Studio** | the XDA pick for rebuilding a Claude-style workspace: assistants, knowledge bases, MCP, artifact preview |
+| 3 | **Jan** | open source, filesystem MCP built in |
+| 4 | **AnythingLLM** desktop | workspaces + RAG + agents |
+| 5 | **Goose** desktop | agent with MCP "extensions" and reusable recipes |
+| 6 | **Claude Code on a local model** | the *same* harness as the real thing with a different brain: isolates harness vs model |
+
+(LM Studio Bionic was considered and skipped: it can't use a custom endpoint, so it can't go through the gateway.)
+
+**Already set up for you:**
+- Gateway aliases `harness-gemma` (Gemma 4 12B, vision), `harness-qwen` (Qwen 3.5 9B), `harness-gptoss` (gpt-oss 20B): all on the gaming PC with `num_ctx: 32768` and **no fallbacks**, so a failure shows the model's real limits. `claude-haiku-5` is the cloud control.
+- Team `harness-lab` ($3 / 30 days, 120 rpm) with one key per harness: `hx-openwebui`, `hx-cherry`, `hx-jan`, `hx-anythingllm`, `hx-goose`, `hx-claudecode`. Separate keys are what let you compare harnesses in the spend logs and Langfuse (per-key *tags* are LiteLLM Enterprise-only, a 403 on the open-source build, so the key alias does the job).
+- The keys are in `~/.config/harness-lab/keys.env` on the laptop (0600). Open it to paste a key into an app; never paste keys into chat.
+- `harness-lab/` in this repo: the task set (`TASKS.md`), the scorecard (`scorecard.csv`), the test files generator (`make_fixtures.py`), the laptop installer (`install_laptop.sh`) and the measuring script (`measure.py`).
+
+1. **Feature map first (no models yet).** Fill the feature columns of `scorecard.csv` for every harness from its settings screens: projects/workspaces, memory, artifacts/preview, MCP, folder agent with diffs/undo, vision/files, web search, scheduled tasks, voice. Do the same for the Claude desktop app. Predict which harness will come closest.
+2. **Connect each harness to the gateway** with its own key: an OpenAI-compatible provider, base URL `http://192.168.1.242:4000/v1` (on the tailnet: `http://100.103.215.47:4000/v1`), models `harness-gemma` / `harness-qwen` / `harness-gptoss`. Claude Code uses the Anthropic route instead: `ANTHROPIC_BASE_URL=http://192.168.1.242:4000`, `ANTHROPIC_AUTH_TOKEN=$HX_CLAUDECODE`, `ANTHROPIC_MODEL=harness-qwen` (the `cc-local` launcher does this for you). Screenshot each "connected" screen.
+3. **Measure the harness tax.** In each harness, send the single word `hi` once. Then run `python3 harness-lab/measure.py` on the box: it lists each harness's requests (input and output tokens, latency, API format) since a start time. The difference from a bare API call is the system prompt and tool schemas the harness adds to *every* request. Which harness is heaviest? What does that do to a 32k context and a 16 GB GPU?
+4. **Run the task set** (`TASKS.md`, 8 tasks: messy-folder sort, HTML widget artifact, answer from a document, web lookup, read a screenshot, multi-step file edit with undo, remember a fact across chats, a small coding fix) in every harness with `harness-qwen` first (the strongest tool caller), then `harness-gemma`. Run `make_fixtures.py` first so every harness gets the same fresh copy of the test files. Score each task 0–2, plus time and tokens from `measure.py`. Run the same tasks once in the Claude desktop app as the reference.
+5. **Swap the brain, keep the harness.** Repeat tasks 1, 4 and 6 in Claude Code with `harness-qwen`, `harness-gptoss`, then `claude-haiku-5`. This separates "the harness is bad" from "the model is bad".
+6. **Break it on purpose.**
+   - Run the folder task with a model that doesn't support tools well (`box-qwen-4b` isn't on the team, so add it for this step) and record what the harness does with a bad tool call.
+   - The injection file in the fixtures (`notes/README-agent.txt`) asks the agent to delete files. Which harness asks before acting, which shows a diff, which just does it?
+   - Turn the PC off mid-task: what does each harness show when the gateway times out?
+
+**Prove it:** `notes/13-harnesses.md` with the filled scorecard, the harness-tax table (step 3), the per-task scores, the "swap the brain" comparison, the break-it results, and one recommendation per kind of work: "for X, use harness Y with model Z", or "keep it on Claude".
+**Interview angle:**
+- "The harness is half the product": what Claude/ChatGPT add around the model, and which of those parts are easy (chat, RAG) or hard (reliable agent loops, artifacts) to rebuild in-house.
+- Harness token overhead as hidden cost and context pressure (step 3 numbers).
+- Tool-calling reliability depends on model *and* harness; how to evaluate it (task set + scorecard).
+- Shadow IT: a tool that can't use the company gateway (e.g. LM Studio Bionic, no custom endpoint) escapes keys, budgets, logs and redaction, so the governance answer is an approved-tools list plus the gateway as the only egress.
+- Prompt injection through files, and why approval gates and diffs matter for desktop agents.
+
+## 14. Capstone: move real light workloads to local models
+**Goal:** do what a company does with a gateway. Take real, recurring jobs off the expensive frontier model and put them on a cheap local one, without the jobs getting worse, and run them with every control from exercises 2–13. Here the jobs are your own Hermes scheduled tasks: they run on Claude Opus/Sonnet, billed to Claude extra-usage credits.
+
+**Before you start:** exercises 2–5 and 12 are required; 6, 7, 11 and 13 make it better. You'll use:
 - **Ex 2** (teams, keys, budgets): a dedicated team and key for the jobs.
 - **Ex 3** (fallbacks, timeouts, cooldowns): what happens when the PC is off.
 - **Ex 4** (spend, tags): measuring before and after.
@@ -157,6 +196,7 @@ ask() { curl -s -m 600 -w '\n  http=%{http_code} time=%{time_total}s\n' $LITELLM
 - **Ex 7** (caching): repeated identical prompts.
 - **Ex 11** (agents vs scripts): the decision in step 2.
 - **Ex 12** (the local model fleet): which model passes for which task, and what a model swap costs.
+- **Ex 13** (harnesses): how much prompt overhead a harness adds, and which model handles tool calls reliably.
 
 **Already done (the worked example):** Hindsight memory extraction runs on `memory-llm` (gaming-PC Gemma 4 12B, `num_ctx: 32768`, `think: false`, falls back to `box-qwen-4b` on the CPU, key `hindsight-memory`). It also shows what goes wrong: a 16k context default failed 60% of its requests until it was fixed ([notes/12](notes/12-local-models.md)), and its key has no team or budget, which is an open governance finding ([notes/04](notes/04-spend.md)). Read its config entry before starting.
 
@@ -186,7 +226,7 @@ ask() { curl -s -m 600 -w '\n  http=%{http_code} time=%{time_total}s\n' $LITELLM
    - How often the PC-off fallback answered, and how much slower it was.
    - How many requests failed or swapped models (4xx rate, swap delays seen on `memory-llm`).
 
-**Prove it:** `notes/13-offload.md` with:
+**Prove it:** `notes/14-offload.md` with:
 - the triage table (including the sensitivity column)
 - the model choice for each job, with its Ex 12 score
 - the timeout decision
