@@ -82,7 +82,8 @@ Reviewing before the next exercise? Start with [REVIEW.md](REVIEW.md) (self-chec
 | 11 | Agents: build a tool loop, MCP + agent registry through the gateway, break it safely | to do | |
 | 12 | Local model fleet on one 16 GB GPU: sizing, swaps, context length, choosing a model | setup done; hands-on to do | [notes/12-local-models.md](notes/12-local-models.md) |
 | 13 | Harness bake-off: 6 harnesses (Open WebUI, Cherry Studio, Jan, AnythingLLM, Goose, Claude Code on local) on the same local models; feature map, harness token tax, 8-task scorecard, break-it | setup in progress (gateway aliases + keys done) | [harness-lab/](harness-lab/) |
-| 14 | Capstone: move light Hermes jobs to local models with every control from 2–13 (triage, model choice from Ex 12, automation team, eval, canary, measure) | to do (Hindsight already moved as the worked example) | |
+| 14 | Live video interviewer: a Tavus face (free plan) on the gateway with a local model; narrow proxy + Tailscale Funnel, latency, traffic, scoring | to do | |
+| 15 | Capstone: move light Hermes jobs to local models with every control from 2–14 (triage, model choice from Ex 12, automation team, eval, canary, measure) | to do (Hindsight already moved as the worked example) | |
 
 ## Lab helpers
 - `scripts/ailab-findtext.py` (installed on the lab host as `ailab-findtext`): searches the gateway DB and Langfuse for a marker string, to prove what is and isn't logged.
